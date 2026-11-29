@@ -306,6 +306,15 @@ Sonst ist nichts von Hand zu tun. Wer sich wundert:
   Eingabemaske ordnen; ohne sie bekommt jedes Feld eine Breite nach seinem Typ.
 - MCP-Clients sind nicht betroffen.
 
+### Von 0.5.2 auf 0.5.3
+
+Die Fassung 0.5.3 bringt keine Migration mit; `/api/health` meldet weiter
+`migrationCount: 15`. Ein Backup (Schritt 1) gehört wie immer dazu.
+Handgriffe sind nicht nötig. Die Webseite baut danach mit Astro 7.4.13 statt
+7.3.5; ein eigenes Template baut mit derselben Fassung aus dem Image und
+bekommt die Korrektur mit. Nach dem Update einmal die Vorschau bauen, bevor Sie
+das nächste Mal veröffentlichen. MCP-Clients sind nicht betroffen.
+
 ### Von 0.5.1 auf 0.5.2
 
 Die Fassung 0.5.2 bringt eine Migration mit (`0014_finance_0_5_2`). Sie legt

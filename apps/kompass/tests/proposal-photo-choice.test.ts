@@ -24,6 +24,13 @@ describe('photoChoicesDiffer mirrors the service rule', () => {
       expect(photoChoicesDiffer(rows, state)).toBe(photoChoiceDiffers(rows, photoChoices(rows, state)));
     });
   }
+  // N7: ein drittes Foto als Titelbild weicht vom Vorschlag ab — Browser und Dienst sagen dasselbe.
+  it('another photo as primary (N7)', () => {
+    const state = { selected: { 'image:I1': true, 'media:K1': true, 'media:S1': true }, primary: 'proposal' as const, primaryKey: 'media:S1', crops: {}, removed: {} };
+    expect(photoChoices(rows, state).find((c) => c.isPrimary)).toEqual({ mediaId: 'S1', isPrimary: true, crop: null });
+    expect(photoChoicesDiffer(rows, state)).toBe(true);
+    expect(photoChoiceDiffers(rows, photoChoices(rows, state))).toBe(true);
+  });
 });
 
 /**

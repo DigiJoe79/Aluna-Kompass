@@ -4342,6 +4342,7 @@
         "primaryChoice": "Titelbild",
         "keepPrimary": "Heute behalten",
         "switchPrimary": "Wechseln",
+        "makePrimary": "Als Titelbild",
         "max": "{count} von {max} Fotos danach"
       },
       "create": {

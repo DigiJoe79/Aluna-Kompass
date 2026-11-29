@@ -29,7 +29,8 @@ export function ChoiceCompare({
 }: {
   /** Feldname, zugänglicher Name der Gruppe. */
   label: string;
-  value: CompareSide;
+  /** `null`: keine Seite gewählt, etwa wenn ein drittes Foto Titelbild ist (N7 0.5.3). */
+  value: CompareSide | null;
   onValueChange: (value: CompareSide) => void;
   current: ReactNode;
   proposed: ReactNode;

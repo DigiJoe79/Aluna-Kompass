@@ -115,9 +115,12 @@ Das Gesamtbild — Säulen, Grenzen, Roadmap — steht in `docs/nordstern.md`. J
    Fassung, die je auf ihr lief. Vor dem Wechsel auf eine ältere Fassung
    werden ihre Daten deshalb neu aus der Produktion gezogen.
 4. **Release**: vorher die Migrationen des Branches zu einer zusammenlegen, `pnpm audit --prod` laufen lassen (Dependabot sieht nur `main`, Lücken eines `dev-*` erscheinen erst nach dem Squash — 0.4.0; ein Treffer im Image wird im Branch behoben, nicht in einer x.y.z+1) und die Abnahme aus Schritt 3 auf einer frisch aus Prod gezogenen Testinstanz wiederholen. Vor dem letzten Commit die **Release-Notes**: „Unveröffentlicht“ bekommt eine Einleitung für den Betreiber — worum es in der Fassung geht, welche Migrationen sie mitbringt, was bricht. Das Betriebshandbuch bekommt unter „Update“ einen Abschnitt „Von x.y.z auf x.y.z+1“: die Migrationen mit dem neuen `migrationCount`, was vor dem Update zu prüfen ist, und jeden Handgriff danach (Einstellungen, Übersteuerungen, Daten nachtragen). Was davon nur eine Installation betrifft, steht in deren Befundliste, nicht im Handbuch. Hat sich in der Fassung sichtbar etwas geändert, erneuert die Bild-Pipeline (`docs/intern/screenshots/run.sh`) vorher die Bilder in Handbuch und README, mit Bildvergleich; das Handbuch liegt im Image, alte Bilder zeigte sonst die Hilfe der neuen Fassung (0.2.9). Dann im letzten Commit des Branches `-dev` von der Nummer streichen
-   (alle `package.json`) und „Unveröffentlicht“ zur Nummer mit Datum machen. Nach lokalem
-   `pnpm verify` und grünem Branch-Lauf (Job `test` für Typecheck, Lint und
-   Unit-Tests, Job `image` für Bau und Container-Ring) lokal nach `main`
+   (alle `package.json`) und „Unveröffentlicht“ zur Nummer mit Datum machen. Im selben
+   Commit `RELEASED` und `SHIPPED_HASHES` in `packages/core/tests/migrations.test.ts`
+   um die zusammengelegte Migration ergänzen, danach einmal `pnpm test`: Der Wächter
+   greift erst ohne `-dev`, ein `verify` auf dem Branch sieht ihn nicht (0.5.2). Nach
+   lokalem `pnpm verify` auf dem Stand vor dem Versions-Commit und grünem `pnpm test`
+   danach, ohne einen weiteren Branch-Lauf abzuwarten, lokal nach `main`
    squashen (`git merge --squash dev-x.y.z`), `vX.Y.Z` auf den Sammelcommit
    setzen, `main` und den Tag einzeln pushen — nie `git push --tags`, lokale
    Tags bleiben lokal. Der Tag-Lauf wiederholt Bau und Container-Ring und lädt `x.y.z` und `latest`

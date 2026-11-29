@@ -54,9 +54,13 @@ geändert hat, und der Stand beim Vorschlag. Dort ist „Heute“ vorgewählt �
 wer den Vorschlag will, wählt ihn bewusst.
 
 **Fotos** stehen in der Reihenfolge danach, mit den Marken „neu“, „bleibt“ und
-„fällt weg“. Neue Fotos übernehmen Sie mit dem Haken „übernehmen“; Fotos aus
-Kompass bleiben, solange Sie sie nicht abwählen. Wechselt das Titelbild, ist
-das eine eigene Wahl.
+„fällt weg“. Der Haken „danach dabei“ sagt, welche Fotos nach dem Annehmen im
+Tier sind; Fotos aus Kompass bleiben, solange Sie den Haken nicht entfernen.
+Wechselt das Titelbild, ist das eine eigene Wahl: heutiges behalten oder
+wechseln. Soll ein anderes Foto des Hundes Titelbild werden, klicken Sie an
+seiner Kachel auf den Stern „Als Titelbild“; dann ist in der Wahl keine Seite
+markiert, ein Klick auf eine Seite gilt wieder. Der Stern geht auch, wenn der
+Vorschlag das Titelbild gar nicht ändert.
 
 **Ausschnitt:** Jedes Foto steht wie im Tierformular so, wie die Webseite es
 zeigen wird — im Format seiner Stelle, darunter „Ausschnitt“ oder „ohne
@@ -64,8 +68,8 @@ Ausschnitt“. „Ausschnitt …“ neben dem Haken öffnet denselben Dialog wie
 Tierformular, für jedes Foto, das danach im Tier ist, auch für Fotos aus
 Kompass. Gespeichert wird mit dem Annehmen. Ein geänderter Ausschnitt an einem
 Foto der Quelle meldet der Quelle „angenommen mit Änderungen“, an einem Foto aus
-Kompass nicht. Wechselt das Titelbild — über die Wahl „Titelbild“ oder weil Sie
-das alte abwählen —, gilt dieselbe Regel wie im Tierformular: Das alte
+Kompass nicht. Wechselt das Titelbild — über die Wahl „Titelbild“, den Stern
+oder weil Sie das alte abwählen —, gilt dieselbe Regel wie im Tierformular: Das alte
 Titelbild verliert seinen Ausschnitt, Zurückwechseln bringt ihn wieder (siehe
 [Tiere](tiere.md)).
 

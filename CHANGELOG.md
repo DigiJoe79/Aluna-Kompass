@@ -9,6 +9,24 @@ die Nummern folgen [Semantic Versioning](https://semver.org/lang/de/). Vor
 1.0.0 kann jede Minor-Fassung Brüche enthalten — was bricht, steht unter
 **Geändert** mit dem, was zu tun ist.
 
+## [0.5.3] - 2026-11-29
+
+Eine kleine Fassung: In der Prüfung einer Änderung an einem Tier kann jedes Foto Titelbild werden, und das
+mitgelieferte Webseiten-Template bekommt eine Sicherheitskorrektur. Keine Migration (`migrationCount` bleibt 15), nichts
+bricht, keine Handgriffe. Mehr im Betriebshandbuch, „Von 0.5.2 auf 0.5.3“.
+
+### Neu
+
+- **Anderes Foto als Titelbild in der Prüfung einer Änderung:** Bisher ließ sich nur das heutige Titelbild behalten
+  oder das vorgeschlagene übernehmen. Jetzt trägt jedes Foto, das danach beim Hund ist, den Stern „Als Titelbild“ wie
+  im Tierformular, auch wenn der Vorschlag das Titelbild gar nicht ändert.
+
+### Sicherheit
+
+- Astro im mitgelieferten Webseiten-Template auf 7.4.13, mit Korrekturen für eingeschleuste Attribute in dynamischen
+  Tag-Namen und für den Bild-Endpunkt des Node-Adapters. Beides betrifft die von Kompass gebaute statische Webseite nach
+  unserer Prüfung nicht direkt.
+
 ## [0.5.2] - 2026-11-13
 
 Neu sind zwei Funktionen der Finanzen: die Berichtigung einer schon abgegebenen Steuererklärung (§ 153 AO) und das

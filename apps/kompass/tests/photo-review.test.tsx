@@ -4,7 +4,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { useState, type ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { resolvePlaces } from '@kompass/core/image-places';
-import { initialPhotoState, photoChoices, PhotoReview, type PhotoState, type ReviewPhotoRow } from '@/app/(shell)/animals/proposals/[id]/photo-review';
+import { initialPhotoState, photoChoices, photoCounts, PhotoReview, type PhotoState, type ReviewPhotoRow } from '@/app/(shell)/animals/proposals/[id]/photo-review';
 import messages from '../messages/de.json';
 
 function Intl({ children }: { children: ReactNode }) {
@@ -104,6 +104,87 @@ describe('Fotoprüfung einer Änderung', () => {
     expect(screen.getByTestId('primary-crop-announcement').textContent).toBe('');
     fireEvent.click(within(tiles()[1]!).getByRole('checkbox', { name: 'danach dabei: Foto 2 aus Kompass' }));
     expect(within(tiles()[1]!).getByTestId('cropped-image')).toBeTruthy();
+  });
+
+  /**
+   * N7 0.5.3 (Wunsch Joe 2026-11-29): Ein drittes Foto des Hundes wird Titelbild über den Stern der Kachel (MUSTER
+   * „Aktionszeile der Fotokachel“, wie in der Prüfung eines neuen Hundes). Dann ist keine Seite der Wahlzeile gewählt.
+   */
+  describe('N7: anderes Foto als Titelbild', () => {
+    const star = (i: number) => within(tiles()[i]!).getByRole('button', { name: 'Als Titelbild' });
+    const checkedSides = () => within(screen.getByTestId('proposal-primary-choice')).getAllByRole('radio').filter((r) => r.getAttribute('aria-checked') === 'true');
+
+    it('every photo that stays has the star, pressed on the primary', () => {
+      render(<Harness />, { wrapper: Intl });
+      expect(tiles().map((tile) => within(tile).getByRole('button', { name: 'Als Titelbild' }).getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false']);
+    });
+
+    it('the star makes a third photo the primary; no side of the choice is chosen, a side brings it back', () => {
+      let last: PhotoState | undefined;
+      render(<Harness onState={(s) => (last = s)} />, { wrapper: Intl });
+      fireEvent.click(star(2));
+      expect(photoChoices(rows, last!).filter((c) => c.isPrimary)).toEqual([{ mediaId: 'k2', isPrimary: true, crop: null }]);
+      expect(star(2).getAttribute('aria-pressed')).toBe('true');
+      expect(within(tiles()[2]!).getByText('Titelbild')).toBeTruthy();
+      expect(checkedSides()).toHaveLength(0);
+      fireEvent.click(within(screen.getByTestId('proposal-primary-choice')).getByRole('radio', { name: /Heute behalten/ }));
+      expect(photoChoices(rows, last!).find((c) => c.isPrimary)).toEqual({ mediaId: 'k1', isPrimary: true, crop: CROP });
+      expect(star(2).getAttribute('aria-pressed')).toBe('false');
+    });
+
+    it('the star on the current or proposed primary chooses that side', () => {
+      render(<Harness />, { wrapper: Intl });
+      fireEvent.click(star(1));
+      expect(checkedSides().map((r) => r.getAttribute('aria-label'))).toEqual(['Heute behalten']);
+      fireEvent.click(star(0));
+      expect(checkedSides().map((r) => r.getAttribute('aria-label'))).toEqual(['Wechseln']);
+    });
+
+    it('runs through the primary rule: the crop of the old primary goes and is announced', () => {
+      render(<Harness />, { wrapper: Intl });
+      fireEvent.click(within(screen.getByTestId('proposal-primary-choice')).getByRole('radio', { name: /Heute behalten/ }));
+      fireEvent.click(star(2));
+      expect(within(tiles()[1]!).getByText('ohne Ausschnitt')).toBeTruthy();
+      expect(screen.getByTestId('primary-crop-announcement').textContent).toBe('Titelbild ist jetzt Foto 3 aus Kompass. Ausschnitt von Foto 2 aus Kompass entfernt.');
+    });
+
+    it('no star on a photo that does not stay; deselecting the starred photo falls back to the chosen side', () => {
+      let last: PhotoState | undefined;
+      render(<Harness onState={(s) => (last = s)} />, { wrapper: Intl });
+      fireEvent.click(star(2));
+      fireEvent.click(within(tiles()[2]!).getByRole('checkbox', { name: 'danach dabei: Foto 3 aus Kompass' }));
+      expect(within(tiles()[2]!).queryByRole('button', { name: 'Als Titelbild' })).toBeNull();
+      expect(photoChoices(rows, last!).find((c) => c.isPrimary)).toEqual({ imageId: 'i1', isPrimary: true, crop: null });
+      expect(checkedSides().map((r) => r.getAttribute('aria-label'))).toEqual(['Wechseln']);
+      // Wieder angehakt, bleibt es ein Foto unter anderen: Der Stern gilt nicht weiter.
+      fireEvent.click(within(tiles()[2]!).getByRole('checkbox', { name: 'danach dabei: Foto 3 aus Kompass' }));
+      expect(star(2).getAttribute('aria-pressed')).toBe('false');
+    });
+
+    it('also works when the proposal does not change the primary (no choice shown)', () => {
+      const same: ReviewPhotoRow[] = [
+        { ...base, key: 'media:k1', imageId: null, mediaId: 'k1', origin: 'kompass', change: 'kept', inProposal: false, currentPrimary: true },
+        { ...base, key: 'media:k2', imageId: null, mediaId: 'k2', origin: 'kompass', change: 'kept', inProposal: false },
+      ];
+      let last: PhotoState = initialPhotoState(same);
+      function Same() {
+        const [state, setState] = useState(() => initialPhotoState(same));
+        return <PhotoReview rows={same} state={state} onChange={(s) => { last = s; setState(s); }} sourceName="Quelle" max={12} places={places} sizes={sizes} />;
+      }
+      render(<Same />, { wrapper: Intl });
+      expect(screen.queryByTestId('proposal-primary-choice')).toBeNull();
+      fireEvent.click(star(1));
+      expect(photoChoices(same, last)).toEqual([
+        { mediaId: 'k1', isPrimary: false, crop: null },
+        { mediaId: 'k2', isPrimary: true, crop: null },
+      ]);
+      expect(photoCounts(same, last).primaryChanges).toBe(true);
+    });
+
+    it('read only: no star', () => {
+      render(<Harness readOnly />, { wrapper: Intl });
+      expect(screen.queryByRole('button', { name: 'Als Titelbild' })).toBeNull();
+    });
   });
 
   /**

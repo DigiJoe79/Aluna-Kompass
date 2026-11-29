@@ -1,7 +1,7 @@
 'use client';
 
 import type { AnimalRecord, PhotoChoice, PhotoCrop, PhotoRow } from '@kompass/module-animals';
-import { Crop } from 'lucide-react';
+import { Crop, Star } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { ChoiceCompare } from '@/components/forms/choice-compare';
@@ -17,6 +17,11 @@ export interface PhotoState {
   selected: Record<string, boolean>;
   /** Titelbild: der vorgeschlagene (`proposal`) oder der heutige (`current`). */
   primary: 'proposal' | 'current';
+  /**
+   * Ein anderes Foto als Titelbild, gesetzt über den Stern der Kachel (N7 0.5.3). Gilt vor `primary`, solange das Foto
+   * danach dabei ist; die Wahlzeile hat dann keine Seite gewählt, ein Klick auf eine Seite löscht es.
+   */
+  primaryKey?: string | null;
   /** Geltender Ausschnitt je Foto (Spec Ausschnitt in der Prüfung § 3); fehlt ein Schlüssel, gilt der der Zeile. */
   crops: Record<string, PhotoCrop | null>;
   /** Beim Titelbildwechsel entfernte Ausschnitte, gemerkt bis zum Annehmen (`lib/primary-crop.ts`). */
@@ -51,7 +56,8 @@ export function photoChoices(rows: readonly ReviewPhotoRow[], state: PhotoState)
   const chosen = rows.filter((r) => state.selected[r.key]);
   const proposed = chosen.find((r) => r.proposedPrimary)?.key ?? null;
   const current = chosen.find((r) => r.currentPrimary)?.key ?? null;
-  const primaryKey = (state.primary === 'proposal' ? (proposed ?? current) : (current ?? proposed)) ?? chosen[0]?.key ?? null;
+  const other = state.primaryKey && chosen.some((r) => r.key === state.primaryKey) ? state.primaryKey : null;
+  const primaryKey = other ?? (state.primary === 'proposal' ? (proposed ?? current) : (current ?? proposed)) ?? chosen[0]?.key ?? null;
   return chosen.map((r) => {
     const isPrimary = r.key === primaryKey;
     const crop = cropOf(r, state);
@@ -119,8 +125,9 @@ export function photoCounts(rows: readonly ReviewPhotoRow[], state: PhotoState) 
  * Fotos einer Änderung (Board Vorschläge 2a, Board Ausschnitt in der Prüfung 2): in der Reihenfolge danach, Kachel wie
  * im Tierformular (Bild, Zeile „Ausschnitt“), Marken neu · bleibt · fällt weg, Herkunft; jedes Kästchen fragt „danach dabei“ (051),
  * Fotos aus Kompass gehen nur durch Abhaken weg (A12). „Ausschnitt …“ rechts neben der
- * Checkbox, nur bei Fotos, die danach im Tier sind. Der Titelbildwechsel ist eine eigene Wahl unter den Kacheln; er und
- * das Abwählen laufen durch die Titelbild-Regel (`lib/primary-crop.ts`). `readOnly`: entschiedener Vorschlag.
+ * Checkbox, nur bei Fotos, die danach im Tier sind. Der Titelbildwechsel ist eine eigene Wahl unter den Kacheln; ein
+ * drittes Foto wird Titelbild über den Stern der Kachel (N7). Wahl, Stern und Abwählen laufen durch die Titelbild-Regel
+ * (`lib/primary-crop.ts`). `readOnly`: entschiedener Vorschlag.
  */
 export function PhotoReview({ rows, state, onChange, sourceName, max, readOnly, places, sizes }: { rows: readonly ReviewPhotoRow[]; state: PhotoState; onChange: (next: PhotoState) => void; sourceName: string; max: number; readOnly?: boolean; places: AnimalPhotoPlaces; sizes: PhotoSizes }) {
   const t = useTranslations('animals.proposals.photoReview');
@@ -159,7 +166,12 @@ export function PhotoReview({ rows, state, onChange, sourceName, max, readOnly, 
     }
     onChange({ ...next, crops: res.crops as Record<string, PhotoCrop | null>, removed: res.removed as Record<string, PhotoCrop> });
   };
-  const set = (key: string, on: boolean) => update({ ...state, selected: { ...state.selected, [key]: on } });
+  // Wer das Foto mit dem Stern abwählt, nimmt ihm auch den Stern: Wieder angehakt, ist es ein Foto unter anderen.
+  const set = (key: string, on: boolean) => update({ ...state, selected: { ...state.selected, [key]: on }, primaryKey: !on && state.primaryKey === key ? null : state.primaryKey });
+  // Der Stern auf dem heutigen oder vorgeschlagenen Titelbild wählt dessen Seite der Wahlzeile, sonst gilt das Foto selbst (N7).
+  const makePrimary = (key: string) =>
+    update(key === proposedPrimary?.key ? { ...state, primary: 'proposal', primaryKey: null } : key === currentPrimary?.key ? { ...state, primary: 'current', primaryKey: null } : { ...state, primaryKey: key });
+  const otherPrimary = !!state.primaryKey && primaryKeyAfter === state.primaryKey;
   const edited = editing === null ? undefined : rows.find((row) => row.key === editing);
   const editedSize = edited ? sizeOf(edited) : null;
   return (
@@ -189,10 +201,18 @@ export function PhotoReview({ rows, state, onChange, sourceName, max, readOnly, 
                 <PhotoActions
                   className="mt-auto"
                   start={
-                    <label className="flex items-center gap-2 text-meta text-ink">
-                      <Checkbox checked={toggle.checked} onCheckedChange={(v) => toggle.set(v === true)} aria-label={`${toggle.label}: ${name(row)}`} />
-                      {toggle.label}
-                    </label>
+                    <>
+                      {/* Stern links wie am Tier (MUSTER „Aktionszeile der Fotokachel“), nur bei Fotos, die danach dabei sind (N7). */}
+                      {on ? (
+                        <PhotoActionButton label={t('makePrimary')} aria-pressed={isPrimary} onClick={() => !isPrimary && makePrimary(row.key)}>
+                          <Star aria-hidden className={isPrimary ? 'fill-current text-brand' : undefined} />
+                        </PhotoActionButton>
+                      ) : null}
+                      <label className="flex items-center gap-2 text-meta text-ink">
+                        <Checkbox checked={toggle.checked} onCheckedChange={(v) => toggle.set(v === true)} aria-label={`${toggle.label}: ${name(row)}`} />
+                        {toggle.label}
+                      </label>
+                    </>
                   }
                   end={
                     on && sizeOf(row) ? (
@@ -212,8 +232,8 @@ export function PhotoReview({ rows, state, onChange, sourceName, max, readOnly, 
           <span className="text-meta font-semibold text-ink-2">{t('primaryChoice')}</span>
           <ChoiceCompare
             label={t('primaryChoice')}
-            value={state.primary}
-            onValueChange={(primary) => update({ ...state, primary })}
+            value={otherPrimary ? null : state.primary}
+            onValueChange={(primary) => update({ ...state, primary, primaryKey: null })}
             labels={{ current: t('keepPrimary'), proposal: t('switchPrimary') }}
             current={preview(currentPrimary)}
             proposed={preview(proposedPrimary)}
